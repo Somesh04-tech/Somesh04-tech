@@ -18,7 +18,7 @@
 
 <!-- SOCIALS -->
 <a href="https://www.linkedin.com/in/somesh-padsalge/"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>&nbsp;&nbsp;
-<a href="mailto:someshpadsalge1000@gmail.com"><img src="https://img.shields.io/badge/Email-0d1117?style=for-the-badge&logo=gmail&logoColor=38bdf8" alt="Email"></a>&nbsp;&nbsp;
+<a href="mailto:someshpadasalge01@gmail.com"><img src="https://img.shields.io/badge/Email-0d1117?style=for-the-badge&logo=gmail&logoColor=38bdf8" alt="Email"></a>&nbsp;&nbsp;
 <a href="https://github.com/Somesh04-tech"><img src="https://img.shields.io/badge/GitHub-0d1117?style=for-the-badge&logo=github&logoColor=34d399" alt="GitHub"></a>
 
 <br>
