@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Somesh04-tech · Profile Preview</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --fg: #e6edf3;
+      --border: #30363d;
+      --accent: #38bdf8;
+    }
+    body.light {
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --border: #d0d7de;
+      --accent: #0284c7;
+    }
+    body {
+      margin: 0;
+      padding: 28px 16px 64px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif;
+      transition: background 0.2s, color 0.2s;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .center { text-align: center; }
+    img { max-width: 100%; height: auto; }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <strong>Somesh04-tech · Local Profile Preview</strong>
+      <button onclick="toggleTheme()">Toggle Dark / Light</button>
+    </div>
+
+    <div class="center">
+      <img id="banner" src="assets/banner-dark.v1.svg" alt="banner" />
+    </div>
+
+    <hr />
+
+    <div class="grid">
+      <div class="center"><img id="radar1" src="assets/radar-dark.svg" width="400" alt="Skill Radar" /></div>
+      <div class="center"><img id="radar2" src="assets/radar-langs-dark.svg" width="400" alt="Language Radar" /></div>
+    </div>
+
+    <hr />
+
+    <div class="grid">
+      <img id="c1" src="assets/card-Crop-Yield-Prediction-using-Multi-temporial-X-Band-SAR-dark.svg" alt="Crop Yield Prediction" />
+      <img id="c2" src="assets/card-DW-Team_ENDRA-dark.svg" alt="DW-Team_ENDRA" />
+      <img id="c3" src="assets/card-munim-ji-dark.svg" alt="munim-ji" />
+      <img id="c4" src="assets/card-SecuLayer-dark.svg" alt="SecuLayer" />
+    </div>
+
+    <hr />
+
+    <div class="center">
+      <img id="stats" src="assets/card-stats-dark.svg" width="480" alt="Stats" />
+    </div>
+  </div>
+
+  <script>
+    let mode = "dark";
+    function toggleTheme() {
+      mode = mode === "dark" ? "light" : "dark";
+      document.body.classList.toggle("light", mode === "light");
+      const pairs = [
+        ["banner", `assets/banner-${mode}.v1.svg`],
+        ["radar1", `assets/radar-${mode}.svg`],
+        ["radar2", `assets/radar-langs-${mode}.svg`],
+        ["c1", `assets/card-Crop-Yield-Prediction-using-Multi-temporial-X-Band-SAR-${mode}.svg`],
+        ["c2", `assets/card-DW-Team_ENDRA-${mode}.svg`],
+        ["c3", `assets/card-munim-ji-${mode}.svg`],
+        ["c4", `assets/card-SecuLayer-${mode}.svg`],
+        ["stats", `assets/card-stats-${mode}.svg`],
+      ];
+      for (const [id, src] of pairs) {
+        document.getElementById(id).src = src;
+      }
+    }
+  </script>
+</body>
+</html>

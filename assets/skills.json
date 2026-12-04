@@ -1,0 +1,13 @@
+{
+  "title": "Skill Radar",
+  "_comment": "Self-rated, 0-100. Edit these and the Charts workflow redraws the radar.",
+  "axes": [
+    { "label": "AI / Machine Learning",   "value": 90 },
+    { "label": "Geospatial AI",           "value": 88 },
+    { "label": "Computer Vision",         "value": 86 },
+    { "label": "SAR / EO Imagery",        "value": 85 },
+    { "label": "PyTorch / Deep Learning", "value": 84 },
+    { "label": "Backend (Flask/Django)",  "value": 78 },
+    { "label": "Cybersecurity",           "value": 76 }
+  ]
+}

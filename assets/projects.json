@@ -1,0 +1,21 @@
+{
+  "_comment": "Featured repos, in README order. Stars/forks/language come live from the API on every run; the description here overrides the repo's GitHub description.",
+  "projects": [
+    {
+      "repo": "Crop-Yield-Prediction-using-Multi-temporial-X-Band-SAR",
+      "description": "ANRF AISE 2.0 Hackathon: Crop yield prediction pipeline using multi-temporal X-Band SAR satellite imagery and geospatial ML."
+    },
+    {
+      "repo": "DW-Team_ENDRA",
+      "description": "Generate 3D Digital Surface Models (DSM) from 2D aerial imagery, supporting both geo-referenced and non-geo-referenced inputs."
+    },
+    {
+      "repo": "munim-ji",
+      "description": "Voice-first payment ledger built for small business owners in India (Wispr Flow hackathon prototype)."
+    },
+    {
+      "repo": "SecuLayer",
+      "description": "Python-based security analysis and protection layer exploring applied cybersecurity tooling."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Language & Tooling Stack",
+  "_comment": "Hand-authored stack radar. Values 0-100. Edit these and the Charts workflow redraws it.",
+  "axes": [
+    { "label": "Python",          "value": 92 },
+    { "label": "Jupyter",         "value": 85 },
+    { "label": "HTML / CSS / JS", "value": 78 },
+    { "label": "SQL",             "value": 76 },
+    { "label": "C++",             "value": 74 },
+    { "label": "Java",            "value": 72 }
+  ]
+}
