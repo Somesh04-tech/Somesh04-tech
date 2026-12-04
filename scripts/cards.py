@@ -8,8 +8,9 @@ These are files in your own repo, so they render as long as GitHub renders.
 
     python scripts/cards.py --user emmi-lili --out assets
 
-Writes <out>/card-stats-{dark,light}.svg plus one card per repo listed in
-assets/projects.json, as <out>/card-<repo>-{dark,light}.svg.
+Writes <out>/card-stats-{dark,light}.svg, <out>/card-languages-{dark,light}.svg,
+plus one card per repo listed in assets/projects.json, as
+<out>/card-<repo>-{dark,light}.svg.
 
 Star and fork counts come from the live API on every run. Descriptions come from
 projects.json when set, otherwise the repo's own GitHub description.
@@ -51,6 +52,10 @@ LANG_COLOR = {
     "Java": "#b07219", "Go": "#00ADD8", "Rust": "#dea584", "Shell": "#89e051",
     "PLpgSQL": "#336790", "Vue": "#41b883", "Ruby": "#701516", "PHP": "#4F5D95",
     "Jupyter Notebook": "#DA5B0B", "SCSS": "#c6538c", "Svelte": "#ff3e00",
+    "Dockerfile": "#384d54", "Makefile": "#427819", "PowerShell": "#012456",
+    "Batchfile": "#C1F12E", "TeX": "#3D6117", "R": "#198CE7",
+    "Kotlin": "#A97BFF", "Dart": "#00B4AB", "Swift": "#F05138",
+    "C#": "#178600", "Lua": "#000080", "ShaderLab": "#222c37",
 }
 
 FONT = "ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif"
@@ -148,6 +153,28 @@ def fetch_contributions(user: str, token: str | None):
         elif date != days[-1][0]:
             break
     return cal["totalContributions"], current, longest
+
+
+def fetch_languages(repos: list[dict], token: str | None) -> tuple[dict[str, int], int]:
+    """Aggregate language byte counts across non-empty owned repos."""
+    totals: dict[str, int] = {}
+    counted = 0
+    for repo in repos:
+        if repo.get("size", 0) == 0:
+            continue
+        try:
+            langs = rest(f"/repos/{repo['full_name']}/languages", token)
+        except urllib.error.HTTPError as e:
+            print(f"  languages unavailable for {repo['name']} (HTTP {e.code})",
+                  file=sys.stderr)
+            if e.code in (403, 429):
+                break
+            continue
+        if langs:
+            counted += 1
+            for lang, size in langs.items():
+                totals[lang] = totals.get(lang, 0) + size
+    return totals, counted
 
 
 # --------------------------------------------------------------------------- #
@@ -281,6 +308,112 @@ def render_repo(repo, theme):
     return frame(W, H, c, "".join(out), f'{repo["name"]} repository card')
 
 
+def format_bytes(n: int) -> str:
+    """Format a byte count compactly for card legends."""
+    if n < 1024:
+        return f"{n} B"
+    if n < 1024 * 10:
+        return f"{n / 1024:.1f} KB"
+    if n < 1024 * 1024:
+        return f"{n / 1024:.0f} KB"
+    if n < 10 * 1024 * 1024:
+        return f"{n / (1024 * 1024):.2f} MB"
+    return f"{n / (1024 * 1024):.1f} MB"
+
+
+def truncate_to_width(text: str, size: float, max_w: float) -> str:
+    """Truncate text with an ellipsis so it fits within max_w pixels."""
+    if text_width(text, size) <= max_w:
+        return text
+    trimmed = text
+    while len(trimmed) > 1 and text_width(trimmed + "…", size) > max_w:
+        trimmed = trimmed[:-1]
+    return trimmed.rstrip() + "…"
+
+
+def render_languages(user: str, lang_totals: dict[str, int], repo_count: int,
+                     theme: str, limit: int = 8) -> str:
+    """Render a most-used-languages SVG card with stacked bar and legend."""
+    c = THEMES[theme]
+    pad, W = 22, 480
+    total = sum(lang_totals.values())
+    subtitle = f"{format_bytes(total)} · {repo_count} repos" if total else "by bytes"
+
+    out = [
+        f'<text x="{pad}" y="{pad + 14}" font-size="15" font-weight="700" '
+        f'fill="{c["title"]}">Most Used Languages</text>',
+        f'<text x="{W - pad}" y="{pad + 14}" font-size="11" text-anchor="end" '
+        f'fill="{c["muted"]}">{esc(subtitle)}</text>',
+        f'<line x1="{pad}" y1="{pad + 26}" x2="{W - pad}" y2="{pad + 26}" '
+        f'stroke="{c["border"]}"/>',
+    ]
+
+    if total == 0:
+        H = pad + 72 + pad
+        out.append(
+            f'<text x="{pad}" y="{pad + 54}" font-size="12" fill="{c["muted"]}">'
+            f'No language data available.</text>'
+        )
+        return frame(W, H, c, "".join(out), f"{user} most used languages")
+
+    sorted_langs = sorted(lang_totals.items(), key=lambda kv: kv[1], reverse=True)
+    top = sorted_langs[:limit]
+    other_bytes = sum(b for _, b in sorted_langs[limit:])
+
+    bar_x, bar_y = pad, pad + 40
+    bar_w, bar_h = W - 2 * pad, 10
+    clip_id = f"lang-bar-{theme}"
+    out.append(
+        f'<defs><clipPath id="{clip_id}">'
+        f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="5"/>'
+        f'</clipPath></defs>'
+        f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="5" '
+        f'fill="{c["border"]}"/>'
+    )
+
+    segments = [(lang, b, LANG_COLOR.get(lang, c["muted"])) for lang, b in top]
+    if other_bytes > 0:
+        segments.append(("Other", other_bytes, c["muted"]))
+
+    bar_rects = []
+    cur_x = float(bar_x)
+    for idx, (_, b, col) in enumerate(segments):
+        seg_w = (bar_x + bar_w - cur_x) if idx == len(segments) - 1 else (bar_w * b / total)
+        if seg_w > 0:
+            bar_rects.append(
+                f'<rect x="{cur_x:.2f}" y="{bar_y}" width="{seg_w:.2f}" '
+                f'height="{bar_h}" fill="{col}"/>'
+            )
+        cur_x += seg_w
+    out.append(f'<g clip-path="url(#{clip_id})">{"".join(bar_rects)}</g>')
+
+    cols, gap, row_h = 2, 24, 26
+    rows = (len(top) + cols - 1) // cols
+    col_w = (W - 2 * pad - gap) / cols
+    legend_top = bar_y + bar_h + 26
+
+    for i, (lang, b) in enumerate(top):
+        lx = pad + (i % cols) * (col_w + gap)
+        ly = legend_top + (i // cols) * row_h
+        col = LANG_COLOR.get(lang, c["muted"])
+        pct = 100.0 * b / total
+        metric = f"{pct:.1f}% · {format_bytes(b)}"
+        max_name_w = col_w - 15 - text_width(metric, 10.5) - 6
+        label = truncate_to_width(lang, 11.5, max_name_w)
+        out.append(f'<circle cx="{lx + 5:.1f}" cy="{ly - 4:.1f}" r="4.5" fill="{col}"/>')
+        out.append(
+            f'<text x="{lx + 15:.1f}" y="{ly:.1f}" font-size="11.5" font-weight="600" '
+            f'fill="{c["value"]}">{esc(label)}</text>'
+        )
+        out.append(
+            f'<text x="{lx + col_w:.1f}" y="{ly:.1f}" font-size="10.5" '
+            f'text-anchor="end" fill="{c["muted"]}">{esc(metric)}</text>'
+        )
+
+    H = legend_top + (rows - 1) * row_h + 6 + pad
+    return frame(W, H, c, "".join(out), f"{user} most used languages")
+
+
 # --------------------------------------------------------------------------- #
 
 
@@ -325,6 +458,15 @@ def main(argv=None):
         dest = args.out / f"card-stats-{theme}.svg"
         dest.write_text(render_stats(args.user, tiles, theme), encoding="utf-8")
     print(f"wrote card-stats-*.svg  ({len(tiles)} tiles)")
+
+    lang_totals, lang_repos = fetch_languages(owned, token)
+    for theme in ("dark", "light"):
+        dest = args.out / f"card-languages-{theme}.svg"
+        dest.write_text(
+            render_languages(args.user, lang_totals, lang_repos, theme),
+            encoding="utf-8",
+        )
+    print(f"wrote card-languages-*.svg  ({len(lang_totals)} languages across {lang_repos} repos)")
 
     if not args.projects.exists():
         print(f"no {args.projects}, skipping repo cards")

@@ -18,7 +18,7 @@ from scipy.spatial.distance import cdist
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "assets/source/emblem.png"
+SOURCE = ROOT / "assets/source/avatar.png"
 ASSETS = ROOT / "assets"
 LOGOS = Path(__file__).resolve().parent / "logos"
 DATA = Path(__file__).resolve().parent / "data"
@@ -42,7 +42,7 @@ ROWS = [
     ("Core.Raster", "Rasterio · Xarray · GDAL"),
     ("Core.Web", "Flask · Django · JS · SQL"),
     ("Achieve", "AISEHack ANRF · NIELIT ISEA"),
-    ("Grid.Mail", "someshpadsalge1000@gmail.com"),
+    ("Grid.Mail", "someshpadasalge01@gmail.com"),
     ("Grid.LinkedIn", "/in/somesh-padsalge"),
     ("Grid.GitHub", "Somesh04-tech"),
 ]
@@ -228,27 +228,31 @@ def floyd_steinberg(gray: np.ndarray) -> np.ndarray:
 def portrait_points(theme: str, rng: np.random.Generator) -> np.ndarray:
     """Return sampled x/y banner coordinates from a 300x340 dither grid."""
     source = Image.open(SOURCE).convert("RGBA")
-    crop = source.crop((18, 28, 390, 450)).resize((300, 340), Image.Resampling.LANCZOS)
+    crop = ImageOps.fit(
+        source,
+        (300, 340),
+        method=Image.Resampling.LANCZOS,
+        centering=(0.56, 0.42),
+    )
     rgb = crop.convert("RGB")
     alpha = np.asarray(crop.getchannel("A"), dtype=np.float32) / 255.0
 
     if theme == "dark":
         lum = np.asarray(ImageOps.grayscale(rgb), dtype=np.float32)
-        prepared = Image.fromarray(np.uint8(np.clip(lum * alpha, 0, 255)), "L")
+        yy, xx = np.mgrid[0:340, 0:300].astype(np.float32)
+        dist = np.sqrt(((xx - 154) / 138.0) ** 2 + ((yy - 168) / 162.0) ** 2)
+        vignette = np.clip(1.22 - dist, 0.0, 1.0) ** 0.85
+        prepared = Image.fromarray(np.uint8(np.clip(lum * alpha * vignette, 0, 255)), "L")
+        prepared = ImageOps.autocontrast(prepared, cutoff=2)
         select_lit = True
     else:
         white = Image.new("RGBA", crop.size, "white")
         white.alpha_composite(crop)
-        prepared = ImageOps.grayscale(white.convert("RGB"))
+        prepared = ImageOps.autocontrast(ImageOps.grayscale(white.convert("RGB")), cutoff=1)
         select_lit = False
 
-    if theme == "dark":
-        mask = Image.fromarray(np.uint8((alpha > 0.08) * 255), "L")
-        prepared = ImageOps.equalize(prepared, mask=mask)
-    else:
-        prepared = ImageOps.autocontrast(prepared, cutoff=1)
-    prepared = ImageEnhance.Contrast(prepared).enhance(1.35)
-    prepared = prepared.filter(ImageFilter.UnsharpMask(radius=2, percent=175, threshold=1))
+    prepared = ImageEnhance.Contrast(prepared).enhance(1.32)
+    prepared = prepared.filter(ImageFilter.UnsharpMask(radius=2, percent=160, threshold=1))
     bits = floyd_steinberg(np.asarray(prepared))
     active = bits if select_lit else ~bits
     if theme == "dark":
@@ -258,8 +262,8 @@ def portrait_points(theme: str, rng: np.random.Generator) -> np.ndarray:
     if len(xs) == 0:
         return np.zeros((0, 2), dtype=np.float32)
     points = np.column_stack((74 + xs, 154 + ys)).astype(np.float32)
-    if len(points) > 18000:
-        points = points[rng.choice(len(points), 18000, replace=False)]
+    if len(points) > 28000:
+        points = points[rng.choice(len(points), 28000, replace=False)]
     return points
 
 
@@ -344,8 +348,8 @@ def render_svg(
         f'width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
         'aria-labelledby="title desc">',
         '<title id="title">Somesh\'s live system profile</title>',
-        '<desc id="desc">Animated terminal profile with a dithered orbital Earth '
-        "emblem and satellite, computer vision, and code silhouettes.</desc>",
+        '<desc id="desc">Animated terminal profile with a dithered portrait '
+        "and satellite, computer vision, and code silhouettes.</desc>",
         "<defs>",
         '<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">'
         f'<feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="{t["shadow"]}" '
@@ -522,7 +526,7 @@ def main() -> None:
         byte_size = output.stat().st_size
         print(
             f"{output.relative_to(ROOT)}: {byte_size:,} bytes "
-            f"({byte_size / 1024:.1f} KiB), {len(portraits[theme]):,} emblem dots, "
+            f"({byte_size / 1024:.1f} KiB), {len(portraits[theme]):,} portrait dots, "
             f"{TRAVELLER_COUNT} travellers"
         )
 
